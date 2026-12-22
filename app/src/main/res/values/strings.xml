@@ -1,3 +1,10 @@
 <resources>
-    <string name="app_name">Your Heatmaps</string>
+    <string name="app_name">Heatmark</string>
+    <string name="tracking_notification_channel_name">Location tracking</string>
+    <string name="tracking_notification_channel_description">Your current place and confirmed time spent there</string>
+    <string name="tracking_notification_title">Finding your place</string>
+    <string name="tracking_notification_text">Time here not yet confirmed</string>
+    <string name="tracking_start_error">Tracking could not start. Check location access and try again.</string>
+    <string name="tracking_permission_error">Location access is required to track your dwell time.</string>
+    <string name="tracking_storage_error">Tracking stopped because local storage could not be updated.</string>
 </resources>

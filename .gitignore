@@ -10,4 +10,6 @@ local.properties
 .cxx
 *.apk
 *.aar
-
+*.jks
+*.keystore
+/app/release/
