@@ -154,7 +154,7 @@ class RadioContextCollector(private val context: Context, private val dao: Radio
     try {
       scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
       if (scanner == null) { mutableState.value = mutableState.value.copy(bleStatus = "Bluetooth off or unavailable"); return }
-      callback = object : ScanCallback() {
+      val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
           if (!active || epoch.get() != token || !bleAllowed() || result.scanRecord?.serviceUuids?.contains(uuid) != true) return
           if (SystemClock.elapsedRealtimeNanos()-result.timestampNanos !in 0..15_000_000_000L) return
@@ -165,8 +165,9 @@ class RadioContextCollector(private val context: Context, private val dao: Radio
           if (active && epoch.get() == token) mutableState.value = mutableState.value.copy(bleStatus = "Scan failed ($errorCode)")
         }
       }
+      callback = scanCallback
       scanner!!.startScan(listOf(ScanFilter.Builder().setServiceUuid(uuid).build()),
-        ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build(), callback)
+        ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build(), scanCallback)
       mutableState.value = mutableState.value.copy(bleStatus = "Filtered beacon scan · 10s / minute")
     } catch (_: Exception) { stopBle(); mutableState.value = mutableState.value.copy(bleStatus = "Bluetooth scan unavailable") }
   }

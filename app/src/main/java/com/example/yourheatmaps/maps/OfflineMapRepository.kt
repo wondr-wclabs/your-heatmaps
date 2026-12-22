@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
+import androidx.core.net.toUri
+import com.example.yourheatmaps.commitEdit
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
@@ -68,7 +70,7 @@ class OfflineMapRepository(context: Context) {
   }
 
   fun setOfflineOnly(value: Boolean) {
-    if (!preferences.edit().putBoolean("only", value).commit()) {
+    if (!preferences.commitEdit { putBoolean("only", value) }) {
       mutable.value = mutable.value.copy(error = "Couldn't save the offline setting."); return
     }
     mutable.value = mutable.value.copy(offlineOnly = value, error = null)
@@ -123,7 +125,7 @@ class OfflineMapRepository(context: Context) {
     // SDK isComplete compares counts only; the initial required count is a lower
     // bound until tiles/glyphs have been discovered. Never call that "Ready".
     val definitionExists = mutable.value.packs.find { it.id == region.id }?.let {
-      File(checkNotNull(Uri.parse(it.styleUri).path)).isFile
+      File(checkNotNull(it.styleUri.toUri().path)).isFile
     } == true
     val complete = definitionExists && offlineResourcesComplete(status.completedResourceCount,
       status.requiredResourceCount, status.isRequiredResourceCountPrecise)
@@ -283,7 +285,7 @@ class OfflineMapRepository(context: Context) {
     // it before a partial region had protected it. Read off the UI thread.
     resumeRequests[id] = scope.launch {
       try {
-        val style = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(Uri.parse(pack.styleUri))!!.use { it.readBytes() } }
+        val style = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(pack.styleUri.toUri())!!.use { it.readBytes() } }
         val world = withContext(Dispatchers.IO) { context.assets.open("heatmark/world.geojson").use { it.readBytes() } }
         manager.putResourceWithUrl(pack.styleUri, style, 0, 4_102_444_800L, null, false)
         manager.putResourceWithUrl("asset://heatmark/world.geojson", world, 0, 4_102_444_800L, null, false)

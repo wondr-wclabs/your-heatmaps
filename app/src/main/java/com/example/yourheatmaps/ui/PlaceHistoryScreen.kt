@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,7 @@ fun PlaceHistoryScreen(repository: PlaceHistoryRepository, initialDay: Long?, in
       }, Modifier.fillMaxWidth())
       Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { calendar = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-          Text(if (range == "Today" || range == "Day") SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date(start))
+          Text(if (range == "Today" || range == "Day") SimpleDateFormat("EEE, d MMM yyyy", LocalConfiguration.current.locales[0]).format(Date(start))
             else "$range · choose a date", color = AppText)
         }
         AtlasControl("Previous day", "back", onClick = {
@@ -74,7 +75,7 @@ fun PlaceHistoryScreen(repository: PlaceHistoryRepository, initialDay: Long?, in
           range = "Day"; filter = null; cutoff = null
         })
       }
-      if(cutoff!=null) Text("Report through ${SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(end))} · choose Today for live totals",
+      if(cutoff!=null) Text("Report through ${SimpleDateFormat("HH:mm",LocalConfiguration.current.locales[0]).format(Date(end))} · choose Today for live totals",
         color=AppSecondaryText,style=MaterialTheme.typography.bodySmall)
       key(start, end, retry) {
         val flow = remember(start, end, retry) {

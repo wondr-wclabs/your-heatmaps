@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColorInt
 import android.os.Bundle
 import android.os.Build
 import android.view.Gravity
@@ -200,7 +201,7 @@ class HeatmarkMapController {
       if (generation != styleGeneration || map == null) return@setStyle
       this.style = style
       placeImages.clear()
-      map?.uiSettings?.setAttributionTintColor(android.graphics.Color.parseColor(labelColor))
+      map?.uiSettings?.setAttributionTintColor(labelColor.toColorInt())
       style.addSource(GeoJsonSource(HEAT_AREA_SOURCE, FeatureCollection.fromFeatures(emptyArray<Feature>())))
       style.addSource(GeoJsonSource(PLACES_AREA_SOURCE, FeatureCollection.fromFeatures(emptyArray<Feature>())))
       style.addLayer(FillLayer("heatmark-place-boundary-fill", PLACES_AREA_SOURCE).withProperties(
@@ -251,7 +252,7 @@ class HeatmarkMapController {
           // The canvas is a solid layer, not embedded into a native pattern atlas.
           // Transparent patterns keep theme switches from retaining an opaque old canvas.
           drawCircle(4f, 4f, 0.9f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor(if (dark) "#343E48" else "#C3CED0")
+            color = (if (dark) "#343E48" else "#C3CED0").toColorInt()
           })
         }
         style.addImage(if (dark) "heatmark-stipple-dark" else "heatmark-stipple-light", pattern)
@@ -267,7 +268,7 @@ class HeatmarkMapController {
   private fun applyAppearance(style: Style) {
     val canvas = if (darkTheme) "#09090B" else "#F1F5F4"
     val label = if (darkTheme) "#94A3B8" else "#52656F"
-    map?.uiSettings?.setAttributionTintColor(android.graphics.Color.parseColor(label))
+    map?.uiSettings?.setAttributionTintColor(label.toColorInt())
     // Keep the provider's real geometry and all data sources; only paint changes.
     style.layers.filterIsInstance<FillLayer>().filterNot { it.id.startsWith("heatmark-") }.forEach {
       it.setProperties(fillColor(if (it.id.startsWith("water")) {
@@ -432,17 +433,17 @@ class HeatmarkMapController {
     val bitmap = createBitmap(width.toInt().coerceAtLeast(1), (50f*pixelRatio).toInt().coerceAtLeast(1))
     bitmap.density = (160 * pixelRatio).toInt()
     val canvas = Canvas(bitmap)
-    paint.color = android.graphics.Color.parseColor(if (darkTheme) "#222D35" else "#FFFFFF")
+    paint.color = (if (darkTheme) "#222D35" else "#FFFFFF").toColorInt()
     canvas.drawRoundRect(0f,0f,bitmap.width.toFloat(),bitmap.height.toFloat(),12f*pixelRatio,12f*pixelRatio,paint)
     paint.style = Paint.Style.STROKE; paint.strokeWidth = pixelRatio
-    paint.color = android.graphics.Color.parseColor(accent)
+    paint.color = accent.toColorInt()
     canvas.drawRoundRect(pixelRatio,pixelRatio,bitmap.width-pixelRatio,bitmap.height-pixelRatio,12f*pixelRatio,12f*pixelRatio,paint)
     paint.style = Paint.Style.FILL
-    paint.color = android.graphics.Color.parseColor(if (darkTheme) "#EEF0F4" else "#1D2B32")
+    paint.color = (if (darkTheme) "#EEF0F4" else "#1D2B32").toColorInt()
     canvas.drawText(displayName, padding, 7f*pixelRatio - metrics.ascent, paint)
     paint.textSize = 10f*pixelRatio
     paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
-    paint.color = android.graphics.Color.parseColor(if (darkTheme) "#C0CAD0" else "#52656F")
+    paint.color = (if (darkTheme) "#C0CAD0" else "#52656F").toColorInt()
     canvas.drawText(detail, padding, 38f*pixelRatio, paint)
     return bitmap
   }

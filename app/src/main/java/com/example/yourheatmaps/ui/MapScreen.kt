@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -55,7 +57,7 @@ import com.example.yourheatmaps.theme.*
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val Spectrum = DwellSpectrum.map { Color(android.graphics.Color.parseColor(it)) }
+private val Spectrum = DwellSpectrum.map { Color(it.toColorInt()) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -394,7 +396,7 @@ fun MapScreen(sharedController: HeatmarkMapController? = null, onOpenHistory: ()
             catch (_: Exception) { actionError = "Couldn't save the recap setting." }
           })
           AtlasDivider()
-          AtlasActionRow("Report time", String.format(Locale.getDefault(), "%02d:%02d · device local time", reportMinutes/60, reportMinutes%60), "history", onClick = {
+          AtlasActionRow("Report time", String.format(LocalConfiguration.current.locales[0], "%02d:%02d · device local time", reportMinutes/60, reportMinutes%60), "history", onClick = {
             android.app.TimePickerDialog(context, { _, hour, minute ->
               try {
                 app.container.placeNotifications.reportMinutes = hour*60+minute

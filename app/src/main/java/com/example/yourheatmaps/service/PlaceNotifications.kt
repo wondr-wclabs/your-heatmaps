@@ -8,6 +8,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import com.example.yourheatmaps.commitEdit
 import com.example.yourheatmaps.MainActivity
 import com.example.yourheatmaps.R
 import com.example.yourheatmaps.YourHeatmapsApplication
@@ -39,25 +41,25 @@ class PlaceNotifications(private val context: Context) {
   private val preferences = context.getSharedPreferences("place_notifications", Context.MODE_PRIVATE)
   var arrivals: Boolean
     get() = preferences.getBoolean("arrivals", true)
-    set(value) { check(preferences.edit().putBoolean("arrivals", value).commit()); if (!value) manager.cancel(ARRIVAL_ID) }
+    set(value) { check(preferences.commitEdit { putBoolean("arrivals", value) }); if (!value) manager.cancel(ARRIVAL_ID) }
   var dailyRecap: Boolean
     get() = preferences.getBoolean("daily", true)
-    set(value) { check(preferences.edit().putBoolean("daily", value).commit()); schedule(); if (!value) manager.cancel(RECAP_ID) }
+    set(value) { check(preferences.commitEdit { putBoolean("daily", value) }); schedule(); if (!value) manager.cancel(RECAP_ID) }
   var reportMinutes: Int
     get() = preferences.getInt("report_minutes",22*60).coerceIn(0,1439)
-    set(value) { require(value in 0..1439); check(preferences.edit().putInt("report_minutes",value).commit()); schedule() }
+    set(value) { require(value in 0..1439); check(preferences.commitEdit { putInt("report_minutes",value) }); schedule() }
   var todaySoFar: Boolean
     get() = preferences.getBoolean("report_today",true)
-    set(value) { check(preferences.edit().putBoolean("report_today",value).commit()); schedule() }
+    set(value) { check(preferences.commitEdit { putBoolean("report_today",value) }); schedule() }
   private val manager get() = NotificationManagerCompat.from(context)
   fun canNotify(): Boolean = manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 ||
     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
   fun presence(result: PlacePresence, fixAt: Long) {
-    if (result.confirmedExit) preferences.edit().remove("last_place").apply()
+    if (result.confirmedExit) preferences.edit { remove("last_place") }
     val place = arrivalNoticePlace(result, fixAt, System.currentTimeMillis(), preferences.getLong("last_place", -1)) ?: return
     // Mark presence even when alerts are disabled: enabling a toggle is not an arrival.
-    preferences.edit().putLong("last_place", place.id).apply()
+    preferences.edit { putLong("last_place", place.id) }
     if (!arrivals) return
     post(ARRIVAL_ID, ARRIVAL_CHANNEL, "Place arrivals", "Arrived at ${place.name}",
       "Confirmed boundary estimate from repeated GPS fixes. Not room-level positioning.", fixAt)
@@ -107,11 +109,11 @@ class PlaceNotifications(private val context: Context) {
       if(todaySoFar) "\nToday through $cutoff." else "\nPrevious completed day."
     val date = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(start))
     if (summary.recordedMs <= 0 || post(RECAP_ID, RECAP_CHANNEL, "Daily place recap", "Your day · $date", text, start, end))
-      preferences.edit().putString("last_recap", key).apply()
+      preferences.edit { putString("last_recap", key) }
   }
 
   fun clearHistoryState() {
-    preferences.edit().remove("last_place").remove("last_recap").apply()
+    preferences.edit { remove("last_place").remove("last_recap") }
     manager.cancel(ARRIVAL_ID); manager.cancel(RECAP_ID)
   }
 }

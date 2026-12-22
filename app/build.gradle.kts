@@ -13,11 +13,13 @@ val hasReleaseSigning =
 
 android {
     namespace = "com.example.yourheatmaps"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
         applicationId = "com.wondr.heatmark"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -110,8 +112,8 @@ dependencies {
   implementation(libs.androidx.lifecycle.service)
   implementation(libs.play.services.location)
   implementation(libs.maplibre)
-  // Explicitly own the SDK-supported HTTP client configuration (same SDK version).
-  implementation("com.squareup.okhttp3:okhttp:4.12.0")
+  // Own the HTTP client configuration that MapLibre uses (MapLibre itself is built against OkHttp 4.12).
+  implementation(libs.okhttp)
 
   // Local database
   implementation(libs.androidx.room.runtime)
