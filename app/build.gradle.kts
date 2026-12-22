@@ -1,23 +1,47 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.ksp)
 }
+
+val releaseStoreFile = providers.environmentVariable("HEATMARK_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("HEATMARK_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("HEATMARK_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("HEATMARK_KEY_PASSWORD").orNull
+val hasReleaseSigning =
+  listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.example.yourheatmaps"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
-        applicationId = "com.example.yourheatmaps"
+        applicationId = "com.wondr.heatmark"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    val releaseSigningConfig =
+      if (hasReleaseSigning) {
+        signingConfigs.create("release") {
+          storeFile = rootProject.file(checkNotNull(releaseStoreFile))
+          storePassword = releaseStorePassword
+          keyAlias = releaseKeyAlias
+          keyPassword = releaseKeyPassword
+        }
+      } else {
+        null
+      }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = releaseSigningConfig
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -31,11 +55,17 @@ android {
       buildConfig = false
       shaders = false
     }
+    sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 
     packaging {
       resources {
         excludes += "/META-INF/{AL2.0,LGPL2.1}"
       }
+    }
+
+    lint {
+      abortOnError = true
+      checkReleaseBuilds = true
     }
 }
 
@@ -44,6 +74,7 @@ kotlin {
 }
 
 dependencies {
+  implementation(libs.gson)
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)
@@ -77,8 +108,19 @@ dependencies {
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.androidx.test.espresso.core)
 
-  // Navigation
-  implementation(libs.androidx.navigation3.ui)
-  implementation(libs.androidx.navigation3.runtime)
-  implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+  // Location tracking service
+  implementation(libs.androidx.lifecycle.service)
+  implementation(libs.play.services.location)
+  implementation(libs.maplibre)
+  // Own the HTTP client configuration that MapLibre uses (MapLibre itself is built against OkHttp 4.12).
+  implementation(libs.okhttp)
+
+  // Local database
+  implementation(libs.androidx.room.runtime)
+  ksp(libs.androidx.room.compiler)
+}
+
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+  arg("room.generateKotlin", "true")
 }
